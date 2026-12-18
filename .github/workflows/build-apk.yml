@@ -27,10 +27,11 @@ jobs:
 
       - name: Fix hardcoded Flutter SDK path
         run: |
-          FLUTTER_SDK=$(dirname $(dirname $(readlink -f $(which flutter))))
+          SDK_PATH="$(dirname "$(dirname "$(readlink -f "$(which flutter)")")")"
+          export SDK_PATH
           python3 - <<'EOF'
-          import pathlib, re, sys
-          sdk = sys.argv[1]
+          import os, pathlib, re
+          sdk = os.environ.get("SDK_PATH", "")
           for rel in ["android/settings.gradle", "android/settings.gradle.kts"]:
               p = pathlib.Path(rel)
               if p.exists():
@@ -39,7 +40,6 @@ jobs:
                   s = re.sub(r"[^\s'\"\n]*flutter-sdk(?=/packages/flutter_tools/gradle)", sdk, s)
                   p.write_text(s, encoding="utf-8")
           EOF
-          "$FLUTTER_SDK"
 
       - name: Build release APK
         run: flutter build apk --release
