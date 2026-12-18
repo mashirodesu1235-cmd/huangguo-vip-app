@@ -25,20 +25,32 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Fix hardcoded Flutter SDK path
+      - name: Fix hardcoded Flutter SDK path and AGP version
         run: |
           SDK_PATH="$(dirname "$(dirname "$(readlink -f "$(which flutter)")")")"
           export SDK_PATH
           python3 - <<'EOF'
           import os, pathlib, re
           sdk = os.environ.get("SDK_PATH", "")
-          for rel in ["android/settings.gradle", "android/settings.gradle.kts"]:
+          for rel in [
+              "android/settings.gradle",
+              "android/settings.gradle.kts",
+              "android/build.gradle",
+              "android/build.gradle.kts",
+          ]:
               p = pathlib.Path(rel)
               if p.exists():
                   s = p.read_text(encoding="utf-8", errors="ignore")
                   s = re.sub(r"/vol1/[^\s'\"\n]+/flutter-sdk", sdk, s)
                   s = re.sub(r"[^\s'\"\n]*flutter-sdk(?=/packages/flutter_tools/gradle)", sdk, s)
+                  s = re.sub(r'(com\.android\.application["\']?\s*version\s*["\']?)8\.[0-4]\.[0-9]+', r'\g<1>8.6.0', s)
+                  s = re.sub(r'(com\.android\.tools\.build:gradle:)8\.[0-4]\.[0-9]+', r'\g<1>8.6.0', s)
                   p.write_text(s, encoding="utf-8")
+          wrapper = pathlib.Path("android/gradle/wrapper/gradle-wrapper.properties")
+          if wrapper.exists():
+              w = wrapper.read_text(encoding="utf-8", errors="ignore")
+              w = re.sub(r"gradle-[0-9.]+-(bin|all)\.zip", r"gradle-8.7-\1.zip", w)
+              wrapper.write_text(w, encoding="utf-8")
           EOF
 
       - name: Build release APK
