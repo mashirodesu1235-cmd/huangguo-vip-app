@@ -25,7 +25,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Fix hardcoded Flutter SDK path, mirrors, and Gradle
+      - name: Fix hardcoded Flutter SDK path and mirrors
         run: |
           SDK_PATH="$(dirname "$(dirname "$(readlink -f "$(which flutter)")")")"
           export SDK_PATH
@@ -41,16 +41,12 @@ jobs:
                   s = re.sub(r'https?://maven\.aliyun\.com/repository/google/?', 'https://dl.google.com/dl/android/maven2/', s)
                   s = re.sub(r'https?://maven\.aliyun\.com/repository/public/?', 'https://repo1.maven.org/maven2/', s)
                   s = re.sub(r'https?://maven\.aliyun\.com/repository/central/?', 'https://repo1.maven.org/maven2/', s)
-                  s = re.sub(r'(com\.android\.application["\']?\s*version\s*["\']?)8\.[0-4]\.[0-9]+', r'\g<1>8.6.0', s)
-                  s = re.sub(r'(com\.android\.tools\.build:gradle:)8\.[0-4]\.[0-9]+', r'\g<1>8.6.0', s)
-                  if p.name == "gradle-wrapper.properties":
-                      s = re.sub(r"gradle-[0-9.]+-(bin|all)\.zip", r"gradle-9.3.1-\1.zip", s)
                   if s != orig:
                       p.write_text(s, encoding="utf-8")
           EOF
 
       - name: Build release APK
-        run: flutter build apk --release --android-skip-build-dependency-validation
+        run: flutter build apk --release
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
